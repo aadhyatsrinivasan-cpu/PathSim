@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <symbol id="select" viewBox="0 0 28 28"><path d="m6 3 16 13-9 1-4 8z"/></symbol>
+  <symbol id="species" viewBox="0 0 28 28"><rect x="3" y="7" width="22" height="14" rx="4"/><path d="M10 14h8m-4-4v8"/></symbol>
+  <symbol id="uni-uni" viewBox="0 0 28 28"><path d="M6 14h16m-4-4 4 4-4 4"/><circle cx="3" cy="14" r="2"/><circle cx="25" cy="14" r="2"/></symbol>
+  <symbol id="uni-bi" viewBox="0 0 28 28"><path d="M6 14h7m0 0 9-7m-9 7 9 7m-5-14h5v5m-5 9h5v-5"/><circle cx="3" cy="14" r="2"/></symbol>
+  <symbol id="bi-uni" viewBox="0 0 28 28"><path d="m4 6 10 8L4 22m10-8h8m-4-4 4 4-4 4"/><circle cx="3" cy="5" r="2"/><circle cx="3" cy="23" r="2"/><circle cx="25" cy="14" r="2"/></symbol>
+  <symbol id="bi-bi" viewBox="0 0 28 28"><path d="m4 6 10 8L4 22m10-8 9-8m-9 8 9 8m-5-16h5v5m-5 11h5v-5"/><circle cx="3" cy="5" r="2"/><circle cx="3" cy="23" r="2"/></symbol>
+  <symbol id="alias" viewBox="0 0 28 28"><rect x="3" y="3" width="15" height="13" rx="3"/><rect x="10" y="12" width="15" height="13" rx="3" stroke-dasharray="3 3"/></symbol>
+  <symbol id="fit" viewBox="0 0 28 28"><path d="M3 10V3h7m8 0h7v7m0 8v7h-7m-8 0H3v-7"/><rect x="8" y="9" width="12" height="10" rx="2"/></symbol>
+  <symbol id="code" viewBox="0 0 28 28"><path d="m9 7-6 7 6 7m10-14 6 7-6 7M16 4l-4 20"/></symbol>
+</svg>

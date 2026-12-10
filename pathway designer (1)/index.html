@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pathway Designer (1) - egui</title>
+  <link rel="stylesheet" href="egui.css">
+</head>
+<body>
+  <canvas id="egui-canvas" aria-label="Pathway Designer egui network editor"></canvas>
+  <div id="loading" role="status">Loading the Rust egui editor...</div>
+  <noscript>This editor requires JavaScript and WebAssembly.</noscript>
+  <script src="simulation-core.js?v=live-20261118"></script>
+  <script src="editor-engine.js?v=model-grid-20261202"></script>
+  <script src="simulation-rust.js?v=live-20261118"></script>
+  <script src="simulation-live.js?v=live-20261118"></script>
+  <script src="egui-bridge.js?v=toolbar-labels-20261210"></script>
+  <script type="module">
+    import initialize, * as rust from "./egui/pathway_egui.js?v=toolbar-labels-20261210";
+    const loading = document.querySelector("#loading");
+    try {
+      await initialize({module_or_path: new URL("./egui/pathway_egui_bg.wasm?v=toolbar-labels-20261210", import.meta.url)});
+      PathwayBridge.registerRust(rust);
+      const app = new rust.WebHandle();
+      await app.start(document.querySelector("#egui-canvas"));
+      globalThis.pathwayApp = app;
+      await PathwayBridge.start();
+      loading.hidden = true;
+      setInterval(() => {
+        if (app.has_panicked()) {
+          loading.textContent = `The editor encountered an error: ${app.panic_message() || "unknown error"}. Refresh to restore the autosaved model.`;
+          loading.hidden = false;
+        }
+      }, 1000);
+    } catch (error) {
+      loading.textContent = `Could not start the editor: ${error.message || error}. Serve this folder over HTTP and use a browser with WebAssembly and WebGL enabled.`;
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

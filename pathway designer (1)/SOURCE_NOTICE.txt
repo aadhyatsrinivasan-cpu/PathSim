@@ -1,0 +1,249 @@
+PathwayDesigner Web is a browser port based on PathwayDesigner 0.38.
+
+Original project: PathwayDesigner
+Copyright (c) 2026 Herbert M Sauro
+License: MIT
+Source archive: PathwayDesigner-0.38.zip
+
+The original Delphi/FireMonkey implementation is not bundled or executed by
+this web application. This port uses the original version 3 JSON model format
+and reimplements core editor behavior for the browser. The interface uses
+Rust egui/eframe rendered onto a WebGL canvas through WebAssembly. The typed
+Rust model is authoritative; JavaScript retains graph geometry algorithms,
+browser file handling, autosave and the simulation worker bridge. HTML/CSS only
+bootstrap the canvas.
+
+The original toolbar icons, README/feature list and full MIT license notice
+are included in icons\ and docs\. Curve control-point conventions, loop
+handling, species/junction force layout and connected random generation
+are based on the supplied 0.38 source and documentation.
+
+Simulation integration uses Diffsol 0.19.0 (Rust), compiled to diffsol.wasm
+with its nalgebra backend and adaptive BDF solver. JavaScript supplies the
+Rust-model-derived right-hand side through a JavaScript ABI bridge; Diffsol handles integration, error control,
+implicit solves and dense output. Dependency notices are in diffsol-licenses.txt.
+Diffsol: https://github.com/martinjrobins/diffsol
+
+The reproducible Cargo manifest, lockfile, Rust source and build script are
+in diffsol-wasm\. With Rust and the wasm32-unknown-unknown target installed:
+  powershell -NoProfile -ExecutionPolicy Bypass -File ".\diffsol-wasm\build.ps1"
+The egui Cargo manifest, lockfile, Rust source and build script are in egui-app\.
+Install Rust's wasm32-unknown-unknown target and wasm-bindgen-cli 0.2.130, then:
+  powershell -NoProfile -ExecutionPolicy Bypass -File ".\egui-app\build.ps1"
+Prebuilt browser assets are in egui\. Dependency notices are in egui-licenses.txt.
+egui: https://github.com/emilk/egui
+The legacy app.js, styles.css and simulation-ui.js are not loaded by index.html.
+Creation tools are in the collapsible left panel. Use
+the Background tool to click-place or drag out a decorative background shape.
+Select its uncovered area to move it, drag corner handles to resize, or use
+Background settings for shape, color, opacity, position, width, and height.
+Eleven physical shapes share the existing species geometry. Backgrounds are
+always painted below every reaction path/arrow/particle and species, even at
+100% opacity, in both the editor and PNG/print exports. Network hit-testing
+also takes priority, so backgrounds do not block reaction/species selection.
+Backgrounds support Delete, arrow nudging, grid snapping, undo/redo, fitting,
+JSON save/load, and autosave. They are typed presentation-only Rust model data
+and never change the scientific fingerprint or restart simulation. They are
+not scientific Antimony/SBML entities.
+The top toolbar has a Model labels section with independent Reaction labels
+and Concentration labels checkboxes for labels on the model itself.
+Uncheck either to hide those labels. Both default to visible for
+existing models. Visibility is saved in JSON/autosave and honored in PNG/print
+exports. Node names, raw concentration tooltips, graph labels and scientific
+simulation values are unaffected; toggling labels does not restart simulation.
+The top editing actions use
+icons with hover labels. Outside simulation, properties use the full-height
+right sidebar. Selecting a species or reaction hides Model data and Simulation
+settings; deselect all objects to access those model-wide controls. Boundary
+species are configured only with the Boundary species checkbox in each species'
+properties (checked = yes, unchecked = no). Aliases share their primary species'
+boundary status. Boundary species have clearly separated round dots around
+their borders in editing, playback and PNG/print exports, including when
+selected. A minimum screen-space dot size keeps the pattern visible when
+zoomed out. Existing locked/alias dash styles are retained for non-boundary
+nodes. Changed editor assets use versioned URLs to avoid stale cached renderers;
+reload an already-open page to load the updated interface. During
+simulation/playback, the graph and playback controls replace those editing
+controls. Closing Simulation clears results and returns to editing. Drag the sidebar's left edge to
+expand it; the diagram automatically scales to fit the remaining workspace.
+The toolbar's Grid checkbox shows/hides the workspace grid, which is anchored
+to model coordinates and follows zoom, pan, and fitting at 30 model-unit spacing.
+The separate Snap to grid checkbox snaps dragged species centers and reaction
+junctions, without rearranging existing nodes when enabled. Group drags align
+the grabbed object and preserve relative spacing, locks, and curve geometry.
+Snapping works independently of grid visibility. File, Edit, Align, and Help
+start at the top-left without the application title/technology banner.
+Properties contains Model data and the selected species/reaction settings.
+Selecting an object opens Properties, collapses its Model data section, and
+brings the selection settings into view. Opening Simulation collapses editing
+sections and supplies Start 0, End 50, Steps 1, without starting a run.
+Visualization Mode defaults to Fixed Concentration Scale: c / full-scale
+concentration, bounded to [0,1]. Its shared adjustable maximum defaults to the
+largest actual starting concentration (or 1 if all are zero), then stays fixed.
+Positive constant and depleting species therefore remain visible. Manual
+maximum edits take precedence and affect only rendering. Visualization Mode
+also offers Linear Min-Max, Log-Scaled Min-Max,
+Relative to Initial Concentration, Log2 Fold Change, or Hill/Sigmoid Activation.
+These display-only mappings update live and recorded node fills and PNG/print
+exports without changing the solver, raw tooltips, plots, CSV, or saved model.
+Baseline-relative modes use the actual observed starting concentrations,
+retained independently of rolling history and perturbations. Relative fill is
+c/c0 normalized between the observed minimum and maximum ratios. Log2 fold
+fill normalizes log2(c/c0) between its observed finite extrema.
+Nonpositive baselines are undefined and shown empty with a UI notice.
+Log scaling normalizes log(1+c) between log(1+min) and log(1+max);
+negative concentrations are treated as zero for this display only. Zero and
+negative values are excluded from finite log2-fold extrema and shown empty.
+Unvarying normalized ranges are empty. The smallest positive observation is
+retained independently of rolling history, just like observed concentration
+extrema. A fixed positive initial value cancels in normalized ratio mode, so
+its fills match Linear Min-Max (including stable extreme-ratio evaluation).
+The Rust presentation component consumes raw Rust-engine observations and
+produces bounded [0,1] fills separately from the mode-independent renderer.
+During live following, concentration extrema use the same interpolated display
+time as concentrations, not the future solver head. A bounded presentation
+history preserves cumulative extrema even when old samples are trimmed;
+parameter/state discontinuities remain immediate at their recorded time.
+Scientific ranges/history and the solver are unchanged. Historical inspection
+uses the recorded range. Fill clipping uses actual shape bounds, including
+circles with unequal stored width/height, in both the canvas and PNG/print.
+An empty Min-Max node still correctly means the current minimum or an
+unvarying range; no artificial minimum fill is added.
+Hill fill is c^n/(K^n+c^n), with positive display-only n and K controls.
+Its only run controls are Start, Pause/Resume, Stop, and Reset. Stop retains the
+tab and recording; Reset clears the graph and returns to the entered Start time,
+without running. A 0.1x-10x speed slider changes simulation pacing without
+restarting the persistent solver or modifying kinetics or integration tolerances.
+Steps changes only the displayed time increments and graph
+X-axis labels (including graph exports), never the solver, sampling, or kinetics.
+Crowded X labels are thinned to aligned multiples of Steps. Closing it exits simulation
+mode, closes perturbation windows, cancels the worker, and clears all results.
+Export before closing to keep data. Properties is not automatically opened.
+There is no top-toolbar Simulate button. Start/end settings belong to Simulation;
+stop the current run before changing them and starting a new simulation.
+At extreme zoom-out, subpixel grid lines are thinned to a coarser aligned grid
+to keep fitting large coordinate ranges responsive; snapping retains its base
+30-unit spacing.
+Arrow keys nudge selected species and reaction junctions by 1 model unit
+(30 units with Snap to grid enabled). Shift multiplies the distance by 10;
+holding an arrow repeats the movement. Group spacing, locks, attached curve
+handles, undo, and saved initial conditions are preserved. Editing text or
+numeric fields disables node nudging.
+Graph playback follows time in a scrolling window by default. Manual graph
+pan/zoom turns following off; enable Follow time to resume it. Reset graph
+shows the full trajectory. Scrubbing, trace visibility, hover values, graph
+double-click seeking and PNG/CSV exports remain available. Right-click the live
+graph for Follow time, Reset graph, Graph PNG, and CSV.
+Reaction particles are uniformly spaced across the full path at all nonzero
+flux magnitudes, not clustered by density fading; flux controls their movement
+and opacity. Faint reaction paths and arrowheads remain underneath, including
+at zero flux. Canvas and PNG/print exports use the same presentation rules.
+Pressing Start begins an interactive experiment, without a separate Live
+mode toggle. During simulation, selecting a species or reaction opens a
+rectangular floating slider window next to the diagram. Drag its title bar to
+move it; the title-bar arrow minimizes/restores it and the corner X closes it.
+There are no duplicate text buttons. Selecting an object again reopens/restores the
+window. Slider rails and numeric readouts share a fixed-width row; large/small
+concentrations use compact scientific notation instead of expanding the window.
+The concentration range still adapts to the current state. Manually resizing the
+window changes the rail width, and subsequent updates retain that chosen size.
+The window automatically closes when simulation is finished, results are cleared,
+the scientific model changes, or the simulation fails. Closing/minimizing the
+window does not pause or reset the simulation; the graph keeps its sidebar space.
+The interface uses one 18-point heading size and one 14-point body size in both
+themes; network labels retain their model-specific scaling. Display-frame
+playback interpolates accepted Diffsol samples with a short 100 ms buffer,
+without extrapolation or recomputing integration. Perturbations still display
+immediately at the actual solver state. Stable particle slots fade as flux
+changes, and numeric model labels reserve space to avoid reflow jitter.
+A persistent worker owns the
+Rust scientific kernel and Diffsol BDF state, including multistep history.
+Bounded batches yield between numerical steps; the borrowing solver shell
+and Jacobian are reconstructed around the retained history, never around a
+recomputed trajectory. State/kinetic discontinuities reinitialize BDF history
+only at the current simulation time. The saved model remains unchanged.
+Select a species for its current-concentration slider, or a reaction for its
+activity multiplier and kinetic-parameter sliders. Boundary reservoirs retain
+their new setpoints. Assignment-defined values cannot be overridden; parameters
+determining scheduled event times are locked, including indirect dependencies.
+Rate-rule parameters continue evolving after a change. Shared kinetic parameters
+affect all reactions that use them. Delayed event captures and schedules survive
+perturbations. Concentrations, resolved parameters, fluxes, dots and plot samples
+update together. Slider drags are coalesced and streamed history uses deltas.
+Pause holds integration; scrubbing/double-click seeking pauses and inspects
+history without rewinding the solver. Return to live or Resume restores
+the current head before controls can act. Finish simulation retains recorded playback.
+Live graph and CSV history retain the latest 5,000 samples (shown in the UI);
+the current solver state is independent of this rolling display buffer.
+Graphs render only visible, pixel-decimated traces while retaining jump samples.
+Dense finite-difference Jacobians can still limit throughput on large/stiff
+models; requested playback speed is a target, not a real-time guarantee.
+Diffsol's internal timestep limit is explicitly configured, rather than silently
+using its default 5,000-step budget.
+Diagram labels are measured and placed clear of reaction/regulatory lines,
+arrowheads, node borders, selected handles and other labels. PNG/print exports
+reuse those positions. Inhibition stems end at a perpendicular cap before the
+reaction junction, leaving a visible gap from its circular, square or diamond
+node in the editor, playback and exports. Unsupported or invalid Antimony imports show an inline
+error with line/column diagnostics and leave the current model unchanged.
+The Antimony import action is labeled Import. Each species' properties include
+an editable multiline Annotation section. Its plain-text notes appear in a
+tooltip when hovering over the species, both while editing and simulating.
+Aliases share their primary species' annotation. Notes use the typed model's
+existing annotations/notes metadata, survive JSON save/reload and Antimony
+round trips, follow renames and do not alter simulation equations. Clearing the
+field removes its notes without deleting other metadata; deleting a species
+also removes annotations for deleted aliases and connected reactions.
+Run tests from this app directory:
+  cargo test --locked --manifest-path ".\egui-app\Cargo.toml"
+  node --test app.test.cjs editor-engine.test.cjs simulation.test.cjs rust-simulation.test.cjs
+Serve this directory through HTTP rather than opening index.html as a file.
+The browser requires WebAssembly and WebGL. No server-side solver is required.
+JSON preserves the model format. SBML export is structural with kinetics in
+notes, not a complete executable SBML representation.
+
+Rust model and Antimony integration
+----------------------------------
+egui-app\src\model\: typed domain entities, expressions, validation, initial
+  assignments, reference-aware renaming and scientific invalidation keys.
+egui-app\src\antimony\: bounded lexer/parser and canonical human-readable writer.
+egui-app\src\simulation.rs: Rust kinetics/rule compiler and scheduled-event runtime.
+egui-app\src\sbml.rs: future SBML adapter contract over the same Model type.
+egui-app\src\ui.rs: egui edits Rust model drafts and commits them atomically.
+  Its read-only JSON projection and the geometry service's derived snapshots
+  are not alternative sources of scientific state. Antimony text is only an
+  import/export buffer. Failed imports leave the current model unchanged.
+
+Supported Antimony profile: one flat model (or unwrapped declarations), species,
+boundary species, compartments/containment, parameters, initial expressions,
+named/unnamed source/sink/reversible reactions, assignment/rate rules, events
+(trigger/delay/priority/fromTrigger/persistent/t0), display names, SBO terms and
+documented CV/notes annotations. Expressions are parsed, never executed as code.
+Input is limited to 1 MiB / 100,000 tokens, expressions to 512 tokens, with
+bounded expression and initialization-dependency depth. Unsupported constructs
+produce diagnostics instead of being silently dropped. Original whitespace and
+ordinary comments are not retained; scientific annotations are retained.
+Diagram layout/styles and aliases remain lossless in JSON; Antimony exports
+primary-species semantics and incorporates activation/inhibition into rates.
+
+Simulation evaluates Rust assignment/rate rules, signed parameter states,
+static volumes and rate-defined volume dilution. Scheduled events with a
+trigger of the form time >= constant (also > and reversed < / <= forms) restart
+Diffsol exactly at trigger/execution times; simultaneous assignments are atomic.
+Delays may be expressions evaluated at trigger time. Event jumps retain separate
+before/after samples. State-dependent/compound event triggers and assignment-
+defined compartment volumes or compartment-volume event assignments are preserved for export but explicitly blocked
+from simulation; a future root-finding adapter is required for general events.
+Modules/imports, user functions, algebraic rules, units, DNA strands and other
+unsupported Antimony constructs are rejected. This is not a full libAntimony
+implementation.
+
+The pure-Rust antimony-rs project was evaluated, but its documented implemented
+slice deferred rules/events. Native libAntimony FFI was not used in the browser
+because this build must remain wasm32-compatible without native C++ libraries.
+Reference grammar: https://antimony.readthedocs.io/en/latest/antimony-tutorial.html
+Evaluated library: https://github.com/robertcprice/antimony-rs
+Optional compatibility test: set ANTIMONY_REFERENCE_PYTHON to a Python executable
+with the official antimony package installed, then run rust-simulation.test.cjs.
+That check loads Rust writer output with libAntimony; the package is not needed
+at runtime or for the ordinary Rust/Node test suites.
